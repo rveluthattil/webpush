@@ -1,14 +1,17 @@
 const express = require('express');
 const webpush = require('web-push');
 const path = require('path');
+const { Redis } = require('@upstash/redis');
 require('dotenv').config({ path: path.join(__dirname, 'env') });
 
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// const publicVapidKey = 'BHMxbsI07lGOetRN6NUfg5cUrYcXa8eOhNFTa9tHE1GgKvpXRGyFOKYuDnXF6pUc-rpEbjw0o2cGg3JJbIobX-E';
-// const privateVapidKey = 'vfUIt1dbaFtVB4AYJXPyGBnbZW8MfyQC7oUjGUL7ZL8';
+const redis = new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN
+})
 
 webpush.setVapidDetails(
     'mailto:shirley.matthaeus@gmail.com',
@@ -22,23 +25,30 @@ app.get('/vapid-public-key', (req, res) => {
     res.json({ publicKey: process.env.PUBLIC_VAPID_PUBLIC_KEY });
 });
 
-app.post('/subscribe', (req, res) => {
+app.post('/subscribe', async (req, res) => {
     const { userId, subscription } = req.body;
     if (!userId || !subscription) {
         return res.status(400).json({ error: 'userId and subscription are required.'})
     }
-    const existing = userSubscriptions.get(userId) || [];
+    // const existing = userSubscriptions.get(userId) || [];
+    const key = `subs:${userId}`;
+    const existing = (await redis.get(key)) || [];
+
     const filtered = existing.filter((sub) => sub.endpoint !== subscription.endpoint);
     filtered.push(subscription);
 
-    userSubscriptions.set(userId, filtered);
+    // userSubscriptions.set(userId, filtered);
+    await redis.set(key, filtered);
     console.log(`Saved subscription for user: ${userId}`);
     res.status(201).json({ message: `Subscribed as user: ${userId}`});
 });
 
 app.post('/send-notification', async (req, res) => {
     const { targetUserId, title, body, customData } = req.body;
-    const subscriptions = userSubscriptions.get(targetUserId);
+    // const subscriptions = userSubscriptions.get(targetUserId);
+
+    const key = `subs:${targetUserId}`;
+    const subscriptions = await redis.get(key);
 
     if (!subscriptions || subscriptions.length === 0) {
         return res.status(400).json({ error: `No active subscriptions found for user: ${targetUserId}`});
@@ -60,7 +70,8 @@ app.post('/send-notification', async (req, res) => {
     );
 
     await Promise.all(promises);
-    userSubscriptions.set(targetUserId, validSubscriptions);
+    // userSubscriptions.set(targetUserId, validSubscriptions);
+    await redis.set(key, validSubscriptions);
     res.status(200).json({ message: `Sent to ${targetUserId}`});
 });
 
