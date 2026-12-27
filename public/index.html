@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Targeted Web Push & Live Data</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 2rem auto; line-height: 1.5; }
+    .card { border: 1px solid #ccc; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; }
+    input, button { padding: 0.5rem; margin-top: 0.5rem; }
+    #live-feed { background: #f4f4f9; padding: 1rem; border-radius: 6px; min-height: 80px; }
+  </style>
+</head>
+<body>
+  <h1>Targeted Web Push Demo</h1>
+
+  <!-- Step 1: Subscribe as a specific user -->
+  <div class="card">
+    <h3>1. Register Device for User</h3>
+    <input type="text" id="current-user-id" placeholder="Enter your User ID (e.g. alice)" value="alice">
+    <button id="subscribe-btn">Enable Notifications</button>
+  </div>
+
+  <!-- Step 2: Send a targeted message -->
+  <div class="card">
+    <h3>2. Send Targeted Push from Server</h3>
+    <input type="text" id="target-user-id" placeholder="Target User ID (e.g. alice)" value="alice"><br>
+    <input type="text" id="message-text" placeholder="Message content" value="Your order #402 has shipped!"><br>
+    <button id="trigger-btn">Send Push to Target User</button>
+  </div>
+
+  <!-- Step 3: Live UI updates when tab is open -->
+  <div class="card">
+    <h3>3. Live In-App Message Feed (Captured while tab is open)</h3>
+    <div id="live-feed"><em>Waiting for incoming push data...</em></div>
+  </div>
+
+  <script src="client.js"></script>
+</body>
+</html>
